@@ -1,0 +1,546 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta name="x-poe-datastore-behavior" content="local_only"><meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://unpkg.com https://d3js.org https://threejs.org https://cdn.plot.ly https://stackpath.bootstrapcdn.com https://maps.googleapis.com https://cdn.tailwindcss.com https://ajax.googleapis.com https://kit.fontawesome.com https://cdn.datatables.net https://maxcdn.bootstrapcdn.com https://code.highcharts.com https://tako-static-assets-production.s3.amazonaws.com https://www.youtube.com https://fonts.googleapis.com https://fonts.gstatic.com https://pfst.cf2.poecdn.net https://puc.poecdn.net https://i.imgur.com https://wikimedia.org https://*.icons8.com https://*.giphy.com https://picsum.photos https://images.unsplash.com; frame-src 'self' https://www.youtube.com https://trytako.com; child-src 'self'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests; block-all-mixed-content;">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电商BU OKR 关键节点日历 (名称优化版)</title>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+    <style>
+        :root {
+            /* === 基础颜色 (保持不变) === */
+            --bg-plan: #f0fdf4;
+            --bd-plan: #22c55e; 
+            
+            --bg-review: #fffbeb;
+            --bd-review: #f59e0b;
+
+            /* === 系统节点装饰色 === */
+            --system-color: #7c3aed; /* 紫色 */
+            --system-glow: rgba(124, 58, 237, 0.35);
+
+            /* === 层级标签颜色 === */
+            --tag-ceo: #be123c;
+            --tag-meg: #0369a1;
+            --tag-bu:  #7c3aed;
+            --tag-internal: #475569;
+            
+            --bg-body: #f8fafc;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-body);
+            margin: 0;
+            padding: 20px;
+            color: #334155;
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* --- 图例区域 --- */
+        .legend-bar {
+            background: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .legend-group {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 0 15px;
+            border-right: 1px solid #e2e8f0;
+        }
+        .legend-group:last-child { border-right: none; }
+
+        .legend-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #94a3b8;
+            margin-right: 5px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 500;
+            color: #475569;
+        }
+
+        .box-sample {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+            margin-right: 6px;
+        }
+        .sample-plan { background: var(--bg-plan); border: 1px solid var(--bd-plan); }
+        .sample-review { background: var(--bg-review); border: 1px solid var(--bd-review); }
+        
+        /* 系统节点图例 */
+        .sample-system { 
+            background: white; 
+            border: 2px solid var(--system-color);
+            box-shadow: 0 0 4px var(--system-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+        }
+
+        .border-sample {
+            width: 24px;
+            height: 14px;
+            margin-right: 6px;
+            background: #f1f5f9;
+        }
+        .border-solid { border-left: 4px solid #333; }
+        .border-dashed { border-left: 4px dashed #333; }
+
+        /* --- 日历容器 --- */
+        .calendar-section {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            margin-bottom: 30px;
+        }
+
+        .section-header {
+            font-size: 18px;
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 20px;
+            padding-left: 12px;
+            border-left: 4px solid #3b82f6;
+        }
+
+        /* --- FullCalendar 样式定制 --- */
+        .fc-header-toolbar { display: none !important; }
+        
+        .fc-col-header-cell {
+            background-color: #f8fafc;
+            padding: 10px 0;
+            font-size: 13px;
+            color: #64748b;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .fc-daygrid-day-number {
+            font-size: 14px;
+            color: #94a3b8;
+            padding: 8px;
+        }
+
+        .fc-event {
+            cursor: default;
+            margin-bottom: 6px !important;
+            box-shadow: none !important;
+            background: transparent !important;
+            border: none !important;
+            white-space: normal !important;
+        }
+
+        /* 卡片基础样式 */
+        .okr-card {
+            padding: 6px 8px;
+            border-radius: 4px;
+            background: #fff;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+            font-size: 11px;
+            line-height: 1.4;
+            position: relative;
+            border: 1px solid rgba(0,0,0,0.05);
+            
+            height: auto;
+            min-height: 100%;
+            overflow: visible;
+            white-space: normal;
+            transition: all 0.2s ease;
+        }
+        
+        .okr-card:hover {
+            transform: translateY(-2px);
+            z-index: 50;
+        }
+
+        /* 普通类型颜色 (背景色) */
+        .bg-review { background-color: var(--bg-review); }
+        .bg-plan { background-color: var(--bg-plan); }
+
+        /* 边框样式 */
+        .source-official { border-left: 4px solid; }
+        .source-internal { border-left: 4px dashed; }
+
+        /* 默认左边框颜色 */
+        .bg-review.source-official { border-left-color: var(--bd-review); }
+        .bg-plan.source-official { border-left-color: var(--bd-plan); }
+        .bg-review.source-internal { border-left-color: var(--bd-review); }
+        .bg-plan.source-internal { border-left-color: var(--bd-plan); }
+
+        /* === 系统节点高亮样式 (叠加在原有背景上) === */
+        .is-system-node {
+            /* 强制紫色边框，覆盖上面的颜色 */
+            border: 1px solid var(--system-color) !important;
+            border-left: 4px solid var(--system-color) !important; 
+            /* 增加紫色光晕阴影 */
+            box-shadow: 0 4px 12px var(--system-glow) !important;
+        }
+        
+        /* 系统节点内的标题颜色 */
+        .is-system-node .card-title {
+            color: #4c1d95; /* 更深的紫色文字 */
+        }
+
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 4px;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .tag {
+            font-size: 9px;
+            padding: 1px 5px;
+            border-radius: 3px;
+            color: white;
+            font-weight: 600;
+            display: inline-block;
+            white-space: nowrap;
+        }
+        .tag-ceo { background-color: var(--tag-ceo); }
+        .tag-meg { background-color: var(--tag-meg); }
+        .tag-bu  { background-color: var(--tag-bu); }
+        .tag-internal { background-color: var(--tag-internal); }
+        
+        /* 系统标签 */
+        .tag-system-badge {
+            background-color: var(--system-color);
+            color: white;
+            font-weight: bold;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .time-badge {
+            font-size: 10px;
+            color: #b91c1c;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.6);
+            padding: 0 3px;
+            border-radius: 2px;
+            white-space: nowrap;
+        }
+
+        .card-title {
+            font-weight: 700;
+            color: #334155;
+            display: block;
+            margin-bottom: 3px;
+            word-wrap: break-word;
+        }
+
+        .card-desc {
+            font-size: 10px;
+            color: #64748b;
+            display: block;
+            word-wrap: break-word;
+        }
+        
+        .tbd-warning { color: #ea580c; font-weight: bold; }
+        .icon-star { margin-right: 4px; font-size: 12px; }
+
+    </style>
+<script src="https://puc.poecdn.net/authenticated_preview_page/syncedState.3f7572448765332f3047.js"></script></head>
+<body>
+
+<div class="main-container">
+    
+    <div class="legend-bar">
+        <div class="legend-group">
+            <span class="legend-title">特殊标识</span>
+            <div class="legend-item">
+                <div class="box-sample sample-system">⭐</div>
+                <strong>系统提交 (带星+紫框)</strong>
+            </div>
+        </div>
+        <div class="legend-group">
+            <span class="legend-title">动作类型</span>
+            <div class="legend-item"><div class="box-sample sample-plan"></div>设定 (绿)</div>
+            <div class="legend-item"><div class="box-sample sample-review"></div>Review (黄)</div>
+        </div>
+        <div class="legend-group">
+            <span class="legend-title">节点性质</span>
+            <div class="legend-item"><div class="border-sample border-solid"></div>运管/集团节点</div>
+            <div class="legend-item"><div class="border-sample border-dashed"></div>电商内部安排</div>
+        </div>
+    </div>
+
+    <div class="calendar-section">
+        <div class="section-header">2025年 12月 (December)</div>
+        <div id="calendar-dec"></div>
+    </div>
+
+    <div class="calendar-section">
+        <div class="section-header">2026年 1月 (January)</div>
+        <div id="calendar-jan"></div>
+    </div>
+
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        
+        const events = [
+            // ================= 12月 =================
+            {
+                title: 'MEG 2026全年及Q1 OKR Draft同步 & 反馈',
+                start: '2025-12-09',
+                end: '2025-12-12',
+                type: 'bg-plan', scope: 'source-official', level: 'MEG',
+                desc: '运管通知：同步Draft，电商需在此期间完成反馈'
+            },
+            {
+                title: 'MEG Head 目标确认及上报',
+                start: '2025-12-16',
+                type: 'bg-plan', scope: 'source-internal', level: 'MEG',
+                time: '18:00', icon: '📂',
+                desc: '暂定时间，提交BI&业助'
+            },
+            {
+                title: 'MEG 2026全年及Q1 核心指标目标值确认',
+                start: '2025-12-18',
+                type: 'bg-plan', scope: 'source-official', level: 'MEG',
+                time: '18:00',
+                desc: '运管节点'
+            },
+            {
+                title: 'BU N-1 OKR 预设定汇报',
+                start: '2025-12-24',
+                type: 'bg-plan', scope: 'source-internal', level: 'BU',
+                icon: '📅',
+                desc: '会议：晓黎汇报个人OKR设定'
+            },
+            {
+                title: 'BU OKR 设定初稿讨论',
+                start: '2025-12-25',
+                type: 'bg-plan', scope: 'source-internal', level: 'BU',
+                icon: '📅',
+                desc: '会议：根据N-1意见修改'
+            },
+            {
+                title: 'BU OKR 系统预发布 (业助定稿)',
+                start: '2025-12-26',
+                type: 'bg-plan', scope: 'source-internal', level: 'BU',
+                isSystem: true, 
+                desc: '业助需在周五前定稿'
+            },
+            {
+                title: 'BU 2026全年及Q1 OKR系统预发布',
+                start: '2025-12-31',
+                type: 'bg-plan', scope: 'source-official', level: 'BU',
+                isSystem: true, 
+                desc: '运管节点：完成系统发布'
+            },
+
+            // --- Review (12月) ---
+            {
+                title: 'MEG Head Review 数据提交 (Q4预估值)',
+                start: '2025-12-19',
+                type: 'bg-review', scope: 'source-internal', level: 'MEG',
+                time: '18:00', icon: '📂',
+                desc: '第一阶段：提交Q4预估数据材料'
+            },
+            {
+                title: 'BU OKR Review 数据提交 (Q4预估值)',
+                start: '2025-12-22',
+                type: 'bg-review', scope: 'source-internal', level: 'BU',
+                time: '12:00', icon: '📂',
+                desc: '第一阶段：提交Q4预估数据材料'
+            },
+            {
+                title: 'BU 25Q4 OKR Review 会议',
+                start: '2025-12-23',
+                type: 'bg-review', scope: 'source-internal', level: 'BU',
+                icon: '📅',
+                desc: '电商内部 Review 会议'
+            },
+            {
+                title: 'BG&BU 25Q4 OKR Review文档提交',
+                start: '2025-12-24',
+                type: 'bg-review', scope: 'source-official', level: 'BU',
+                time: '18:00',
+                desc: '运管节点：提交知识库'
+            },
+
+            // ================= 1月 =================
+            // --- Review (1月) ---
+            {
+                title: 'MEG & BU 25Q4 OKR Review 数据刷新 (实际值)',
+                start: '2026-01-05',
+                type: 'bg-review', scope: 'source-internal', level: 'All',
+                time: '14:00', icon: '📂',
+                desc: '第二阶段：将预估值刷新为Q4实际值'
+            },
+            {
+                title: 'BU 25Q4 OKR Review 文档实际值刷新',
+                start: '2026-01-06',
+                type: 'bg-review', scope: 'source-official', level: 'BU',
+                desc: '运管节点：同步刷新文档数据'
+            },
+            {
+                title: 'BU 目标达成情况备案',
+                start: '2026-01-09',
+                type: 'bg-review', scope: 'source-internal', level: 'BU',
+                time: '18:00', icon: '📂',
+                desc: '提交BI&业助'
+            },
+            {
+                title: 'CEO 目标达成情况备案',
+                start: '2026-01-15',
+                type: 'bg-review', scope: 'source-internal', level: 'CEO',
+                desc: '<span class="tbd-warning">待定</span> 业务提交CEO review备案'
+            },
+            {
+                title: 'BU Head 25Q4 OKR Review系统提交',
+                start: '2026-01-23',
+                type: 'bg-review', scope: 'source-official', level: 'BU',
+                isSystem: true, 
+                time: '18:00',
+                desc: '运管节点：系统提交'
+            },
+            {
+                title: '全员 25Q4 OKR Review及上级反馈',
+                start: '2026-01-31',
+                type: 'bg-review', scope: 'source-official', level: 'All',
+                isSystem: true, 
+                time: '18:00',
+                desc: '运管节点：全员截止'
+            },
+
+            // --- 设定 (Plan 1月) ---
+            {
+                title: 'MEG 2026全年及Q1 核心指标调整补交',
+                start: '2026-01-09',
+                type: 'bg-plan', scope: 'source-official', level: 'MEG',
+                desc: '运管节点'
+            },
+            {
+                title: 'CEO 目标确认及上报',
+                start: '2026-01-15',
+                type: 'bg-plan', scope: 'source-internal', level: 'CEO',
+                desc: '<span class="tbd-warning">待定</span> 提交BI&业助'
+            },
+            {
+                title: 'BU 目标确认及上报',
+                start: '2026-01-16',
+                type: 'bg-plan', scope: 'source-internal', level: 'BU',
+                time: '18:00', icon: '📂',
+                desc: '提交BI&业助'
+            },
+            {
+                title: 'BU 26Q1 OKR 系统目标值刷新 & 录入',
+                start: '2026-01-21',
+                type: 'bg-plan', scope: 'source-internal', level: 'BU',
+                isSystem: true, 
+                time: '18:00', icon: '🚀',
+                desc: '业助刷新目标值 & 提交晓黎'
+            },
+            {
+                title: 'BU 2026全年及Q1 OKR系统正式发布',
+                start: '2026-01-23',
+                type: 'bg-plan', scope: 'source-official', level: 'BU',
+                isSystem: true, 
+                time: '18:00',
+                desc: '运管节点：正式发布及备案'
+            },
+            {
+                title: '全员 2026 Q1 OKR系统正式发布',
+                start: '2026-01-31',
+                type: 'bg-plan', scope: 'source-official', level: 'All',
+                isSystem: true, 
+                time: '18:00',
+                desc: '运管节点：全员截止'
+            }
+        ];
+
+        function renderCalendar(elId, dateStr) {
+            var calendarEl = document.getElementById(elId);
+            var calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridMonth',
+                initialDate: dateStr,
+                locale: 'zh-cn',
+                firstDay: 1,
+                contentHeight: 'auto',
+                headerToolbar: false,
+                dayMaxEvents: false,
+                
+                eventContent: function(arg) {
+                    let p = arg.event.extendedProps;
+                    let timeHtml = p.time ? `<span class="time-badge">⏰${p.time}</span>` : '';
+                    let iconHtml = p.icon ? `<span class="internal-icon">${p.icon}</span>` : '';
+                    
+                    let levelTagClass = '';
+                    if (p.level === 'CEO') levelTagClass = 'tag-ceo';
+                    else if (p.level === 'MEG') levelTagClass = 'tag-meg';
+                    else levelTagClass = 'tag-bu';
+
+                    let internalTag = '';
+                    if (p.scope === 'source-internal') {
+                        internalTag = `<span class="tag tag-internal">电商内部</span>`;
+                    }
+
+                    // === 核心修改逻辑 ===
+                    let systemTag = '';
+                    let systemClass = '';
+                    let starIcon = '';
+                    
+                    if (p.isSystem) {
+                        // 1. 增加系统标签
+                        systemTag = `<span class="tag tag-system-badge">💻 系统</span>`;
+                        // 2. 增加CSS类，用于控制边框和阴影
+                        systemClass = 'is-system-node';
+                        // 3. 增加小星星图标
+                        starIcon = `<span class="icon-star">⭐⭐</span>`;
+                    }
+
+                    return {
+                        html: `
+                        <div class="okr-card ${p.type} ${p.scope} ${systemClass}">
+                            <div class="card-top">
+                                <div>
+                                    ${systemTag}
+                                    <span class="tag ${levelTagClass}">${p.level}</span>
+                                    ${internalTag}
+                                </div>
+                                ${timeHtml}
+                            </div>
+                            <span class="card-title">${starIcon}${iconHtml}${arg.event.title}</span>
+                            <span class="card-desc">${p.desc}</span>
+                        </div>
+                        `
+                    };
+                },
+                events: events
+            });
+            calendar.render();
+        }
+
+        renderCalendar('calendar-dec', '2025-12-01');
+        renderCalendar('calendar-jan', '2026-01-01');
+    });
+</script>
+
+
+
+</body></html>
